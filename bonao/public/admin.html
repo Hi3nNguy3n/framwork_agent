@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản trị · Agents Office</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <header>
+    <h1>Agents Office · Quản trị</h1>
+    <nav>
+      <button data-tab="brain" class="on">1. Bộ não</button>
+      <button data-tab="agents">2. Agent</button>
+      <a class="link" href="/">Vào văn phòng →</a>
+    </nav>
+  </header>
+  <div id="toast" role="status" hidden></div>
+
+  <main id="tab-brain">
+    <section class="card wide">
+      <h2>AI chạy agent</h2>
+      <p class="hint">Chọn CLI bạn đang dùng. CLI phải được cài và đăng nhập sẵn trên máy này.</p>
+      <form id="provider">
+        <div id="providers"></div>
+        <label id="provider-model" hidden>Model (để trống = mặc định của CLI)<input name="model" maxlength="64"></label>
+        <div class="row">
+          <button class="primary">Dùng AI này</button>
+          <button type="button" id="provider-test">Chạy thử AI đang dùng</button>
+        </div>
+        <p class="hint" id="provider-result" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Thiết lập</h2>
+      <p class="hint">Mọi agent đều đọc phần này trước khi làm việc.</p>
+      <form id="profile">
+        <label>Tên doanh nghiệp<input name="name"></label>
+        <label>Bạn làm gì, bán gì, cho ai?<textarea name="about" rows="5"></textarea></label>
+        <label>Giọng văn<textarea name="voice" rows="3" placeholder="Ví dụ: thân thiện, ngắn gọn, xưng em"></textarea></label>
+        <label>Quy tắc bắt buộc<textarea name="rules" rows="4" placeholder="Ví dụ: không tự giảm giá; việc gửi ra ngoài phải chờ duyệt"></textarea></label>
+        <button class="primary">Lưu thiết lập</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Tài liệu &amp; tri thức</h2>
+      <label class="drop" id="drop">
+        <strong>Kéo thả file vào đây hoặc bấm để chọn</strong>
+        <span class="hint">PDF, DOCX, MD, TXT, CSV, JSON, HTML</span>
+        <input type="file" id="files" multiple accept=".pdf,.docx,.md,.txt,.csv,.json,.yaml,.yml,.html" hidden>
+      </label>
+      <form id="note">
+        <label><span id="note-heading">Hoặc dán nội dung</span><input name="title" placeholder="Tiêu đề, ví dụ: Bảng giá" required></label>
+        <textarea name="text" rows="5" placeholder="Nội dung…" required></textarea>
+        <div class="row">
+          <button class="primary" id="note-save">Thêm vào bộ não</button>
+          <button type="button" id="note-cancel" hidden>Huỷ sửa</button>
+        </div>
+      </form>
+      <ul id="docs" class="list"></ul>
+    </section>
+
+    <section class="card wide">
+      <h2>Dữ liệu từ Supabase</h2>
+      <p class="hint">Chỉ đọc. Dữ liệu các bảng bạn chọn được chép vào bộ não; AI sẽ đọc những phần liên quan khi làm việc. Key lưu trên máy này, agent không thấy.</p>
+      <form id="supabase">
+        <label>Project URL<input name="url" placeholder="https://abcd.supabase.co" required autocomplete="off"></label>
+        <label>Key (Supabase → Settings → API Keys)<input name="key" type="password" autocomplete="off"></label>
+        <p class="hint">Bảng đã bật RLS thì publishable key thường đọc ra 0 dòng, khi đó cần secret key. Secret key có toàn quyền dữ liệu, đừng gửi cho ai.</p>
+        <label>Bảng cần lấy (cách nhau bằng dấu phẩy)<input name="tables" placeholder="khach_hang, san_pham, don_hang"></label>
+        <div id="supabase-found" class="row"></div>
+        <div class="row">
+          <button class="primary">Lưu kết nối</button>
+          <button type="button" id="supabase-list">Xem các bảng</button>
+          <button type="button" id="supabase-sync">Lấy dữ liệu vào bộ não</button>
+          <button type="button" id="supabase-drop">Ngắt kết nối</button>
+        </div>
+        <p class="hint" id="supabase-result" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <main id="tab-agents" hidden>
+    <section class="card">
+      <h2>Phòng ban &amp; agent</h2>
+      <p class="hint">Mở phòng nào thì agent phòng đó mới ngồi vào văn phòng. Tối đa 6 phòng, 35 chỗ; muốn agent mới thì đổi tên một chỗ.</p>
+      <div id="agents"></div>
+    </section>
+    <section class="card sticky">
+      <h2 id="agent-heading">Chọn một agent bên trái</h2>
+      <form id="agent" hidden>
+        <label>Tên trên bàn<input name="name" maxlength="32" required></label>
+        <label>Vai trò<input name="role" maxlength="80"></label>
+        <label>Công việc (một hai câu)<textarea name="does" rows="3" maxlength="400"></textarea></label>
+        <label>Chỉ dẫn riêng<textarea name="brief" rows="8" maxlength="2000"></textarea></label>
+        <label>Model<select name="model"><option value="">Theo văn phòng</option><option value="sonnet">Sonnet</option><option value="opus">Opus</option><option value="fable">Fable</option></select></label>
+        <div class="row">
+          <button class="primary">Lưu agent</button>
+          <button type="button" id="agent-reset">Về mặc định</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer>Hien Nguyen · Agents Office · dựa trên Agents Office của Sahni.ai · PolyForm Noncommercial 1.0.0 · dùng cá nhân và nội bộ, không bán lại · bản đã sửa bởi Nguyen Minh Hien</footer>
+  <script src="/admin/admin.js" type="module"></script>
+</body>
+</html>
